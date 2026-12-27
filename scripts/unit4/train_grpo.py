@@ -211,6 +211,9 @@ def tests_reward(completions, test_list, test_setup_code, **kwargs):
         futures = [pool.submit(score_in_env, *job) if job else None for job in jobs]
         return [f.result() if f else 0.0 for f in futures]
 
+def format_reward(completions, **kwargs):
+    """Optional format reward."""
+    return [0.2 if first_tool_call_code(c) is not None else 0.0 for c in completions]
 
 def make_servable_by_vllm(repo_id: str, base_model: str) -> None:
     """Patch a pushed checkpoint so vLLM serves it reliably.
@@ -260,6 +263,7 @@ def main() -> None:
     trainer = GRPOTrainer(
         model=args.model,
         reward_funcs=tests_reward,
+        # reward_funcs=[tests_reward, format_reward], # With the format reward for a well-formed tool call
         train_dataset=dataset,
         args=GRPOConfig(
             output_dir=args.model.split("/")[-1].lower() + "-grpo",
